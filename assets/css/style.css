@@ -4727,6 +4727,55 @@ button.btn-secondary:active {
     resize: vertical;
 }
 
+.contact-field input:focus,
+.contact-field select:focus,
+.contact-field textarea:focus,
+.contact-phone__code:focus-within {
+    outline: none;
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(30, 136, 229, 0.2);
+}
+
+.contact-phone {
+    display: flex;
+    gap: 10px;
+}
+
+.contact-phone input {
+    flex: 1;
+    min-width: 0;
+}
+
+/* The select sits invisibly over a compact "IN +91" label, so the closed
+   control stays narrow while the open list shows full country names. */
+.contact-phone__code {
+    position: relative;
+    flex: 0 0 auto;
+    min-width: 112px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 14px;
+    border: 1px solid var(--contact-border);
+    border-radius: 10px;
+    background: #fff;
+    white-space: nowrap;
+}
+
+.contact-phone__code i {
+    font-size: 0.7rem;
+    color: var(--contact-muted);
+}
+
+.contact-phone__code select {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+}
+
 .contact-privacy {
     font-size: 0.9rem;
     text-align: center;
