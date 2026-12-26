@@ -256,20 +256,29 @@
                 </div>
                 <div class="contact-form-card">
                     <h3>Send us a message</h3>
-                    <form id="contact-form" class="contact-form">
-                        <div id="form-messages"></div>
+                    <form id="contact-form" class="contact-form" novalidate>
+                        <div id="form-messages" role="status" aria-live="polite"></div>
                         <input type="hidden" name="time" id="time" value="">
                         <div class="contact-field">
                             <label for="from_name">Full name *</label>
-                            <input type="text" name="name" id="from_name" placeholder="John Doe" required>
+                            <input type="text" name="name" id="from_name" placeholder="John Doe" autocomplete="name" required>
                         </div>
                         <div class="contact-field">
                             <label for="reply_to">Email address *</label>
-                            <input type="email" name="email" id="reply_to" placeholder="john@example.com" required>
+                            <input type="email" name="email" id="reply_to" placeholder="john@example.com" autocomplete="email" required>
                         </div>
                         <div class="contact-field">
-                            <label for="phone_number">Phone number</label>
-                            <input type="tel" name="phone" id="phone_number" placeholder="+91 XXXXX XXXXX">
+                            <label for="phone_number">Phone number (optional)</label>
+                            <div class="contact-phone">
+                                <div class="contact-phone__code">
+                                    <span id="country_code_display" aria-hidden="true">IN +91</span>
+                                    <i class="fas fa-chevron-down" aria-hidden="true"></i>
+                                    <select name="country" id="country_code" aria-label="Country code" autocomplete="country">
+                                        <option value="IN" selected>India (+91)</option>
+                                    </select>
+                                </div>
+                                <input type="tel" name="phone" id="phone_number" placeholder="Phone number" autocomplete="tel-national" inputmode="tel">
+                            </div>
                         </div>
                         <div class="contact-field">
                             <label for="service_interest">Use case interest (optional)</label>
@@ -379,17 +388,124 @@
             return emailRegex.test(email);
         }
 
-        function validatePhone(phone) {
-            if (!phone) return true;
-            const phoneRegex = /^[+]?[(]?[0-9]{1,4}[)]?[-\s.]?[(]?[0-9]{1,4}[)]?[-\s.]?[0-9]{1,9}$/;
-            return phoneRegex.test(phone.replace(/\s+/g, ''));
+        // ISO country:dial code. Where countries share a code, the first one listed
+        // is chosen when a full international number is pasted.
+        const DIAL_CODES = (
+            'US:1 CA:1 AG:1 AI:1 AS:1 BB:1 BM:1 BS:1 DM:1 DO:1 GD:1 GU:1 JM:1 KN:1 KY:1 LC:1 MP:1 MS:1 PR:1 SX:1 TC:1 TT:1 VC:1 VG:1 VI:1 ' +
+            'RU:7 KZ:7 EG:20 ZA:27 GR:30 NL:31 BE:32 FR:33 ES:34 HU:36 IT:39 VA:39 RO:40 CH:41 AT:43 GB:44 GG:44 IM:44 JE:44 DK:45 SE:46 NO:47 SJ:47 PL:48 DE:49 ' +
+            'PE:51 MX:52 CU:53 AR:54 BR:55 CL:56 CO:57 VE:58 MY:60 AU:61 CC:61 CX:61 ID:62 PH:63 NZ:64 SG:65 TH:66 JP:81 KR:82 VN:84 CN:86 TR:90 IN:91 PK:92 AF:93 LK:94 MM:95 IR:98 ' +
+            'SS:211 MA:212 EH:212 DZ:213 TN:216 LY:218 GM:220 SN:221 MR:222 ML:223 GN:224 CI:225 BF:226 NE:227 TG:228 BJ:229 MU:230 LR:231 SL:232 GH:233 NG:234 TD:235 CF:236 CM:237 CV:238 ST:239 ' +
+            'GQ:240 GA:241 CG:242 CD:243 AO:244 GW:245 IO:246 SC:248 SD:249 RW:250 ET:251 SO:252 DJ:253 KE:254 TZ:255 UG:256 BI:257 MZ:258 ZM:260 MG:261 RE:262 YT:262 ZW:263 NA:264 MW:265 LS:266 BW:267 SZ:268 KM:269 SH:290 ER:291 AW:297 FO:298 GL:299 ' +
+            'GI:350 PT:351 LU:352 IE:353 IS:354 AL:355 MT:356 CY:357 FI:358 AX:358 BG:359 LT:370 LV:371 EE:372 MD:373 AM:374 BY:375 AD:376 MC:377 SM:378 UA:380 RS:381 ME:382 XK:383 HR:385 SI:386 BA:387 MK:389 CZ:420 SK:421 LI:423 ' +
+            'FK:500 BZ:501 GT:502 SV:503 HN:504 NI:505 CR:506 PA:507 PM:508 HT:509 GP:590 BL:590 MF:590 BO:591 GY:592 EC:593 GF:594 PY:595 MQ:596 SR:597 UY:598 CW:599 BQ:599 ' +
+            'TL:670 NF:672 BN:673 NR:674 PG:675 TO:676 SB:677 VU:678 FJ:679 PW:680 WF:681 CK:682 NU:683 WS:685 KI:686 NC:687 TV:688 PF:689 TK:690 FM:691 MH:692 ' +
+            'KP:850 HK:852 MO:853 KH:855 LA:856 BD:880 TW:886 MV:960 LB:961 JO:962 SY:963 IQ:964 KW:965 SA:966 YE:967 OM:968 PS:970 AE:971 IL:972 BH:973 QA:974 BT:975 MN:976 NP:977 TJ:992 TM:993 AZ:994 GE:995 KG:996 UZ:998'
+        ).split(' ').map(function(entry) {
+            const parts = entry.split(':');
+            return { iso: parts[0], dial: parts[1] };
+        });
+
+        function getDialCode(iso) {
+            return DIAL_CODES.find(function(country) { return country.iso === iso; }).dial;
+        }
+
+        function updateCountryCodeDisplay() {
+            const iso = document.getElementById('country_code').value;
+            document.getElementById('country_code_display').textContent = iso + ' +' + getDialCode(iso);
+        }
+
+        function populateCountryCodes() {
+            const select = document.getElementById('country_code');
+            const regionNames = window.Intl && Intl.DisplayNames
+                ? new Intl.DisplayNames(['en'], { type: 'region' })
+                : null;
+
+            const countries = DIAL_CODES.map(function(country) {
+                return {
+                    iso: country.iso,
+                    dial: country.dial,
+                    name: regionNames ? regionNames.of(country.iso) : country.iso
+                };
+            }).sort(function(a, b) { return a.name.localeCompare(b.name); });
+
+            select.innerHTML = '';
+            countries.forEach(function(country) {
+                const isDefault = country.iso === 'IN';
+                select.add(new Option(country.name + ' (+' + country.dial + ')', country.iso, isDefault, isDefault));
+            });
+            updateCountryCodeDisplay();
+        }
+
+        // If a full international number was pasted (+44... or 0044...), select its
+        // country and leave only the national part in the phone field.
+        function splitInternationalNumber() {
+            const input = document.getElementById('phone_number');
+            const select = document.getElementById('country_code');
+            const value = input.value.trim();
+            if (!/^(\+|00)[\d\s().-]+$/.test(value)) return;
+
+            const digits = value.replace(/\D/g, '').replace(/^00/, '');
+            const currentDial = getDialCode(select.value);
+            let dial = currentDial;
+            if (!digits.startsWith(currentDial)) {
+                const match = DIAL_CODES.find(function(country) { return digits.startsWith(country.dial); });
+                if (!match) return;
+                select.value = match.iso;
+                dial = match.dial;
+                updateCountryCodeDisplay();
+            }
+            input.value = digits.slice(dial.length);
+        }
+
+        // Returns an error message, or an empty string when the number is valid.
+        function getPhoneError(phone, dial) {
+            if (!phone) return '';
+            if (!/^[\d\s().-]+$/.test(phone)) {
+                return 'Please enter a valid phone number for the selected country code';
+            }
+            const length = phone.replace(/\D/g, '').length;
+            if ((dial === '1' || dial === '91') && length !== 10) {
+                return 'Please enter a 10-digit phone number for +' + dial;
+            }
+            if (length < 4 || length + dial.length > 15) {
+                return 'Please enter a valid phone number for the selected country code';
+            }
+            return '';
+        }
+
+        // Characters that are not allowed in each text field. Letters from any
+        // language are accepted.
+        const TEXT_RULES = {
+            from_name: {
+                disallowed: /[^\p{L}\p{M}\s.'’-]/gu,
+                message: 'Name can only contain letters'
+            },
+            message: {
+                disallowed: /[^\p{L}\p{M}\s.,!?'"‘’“”():;&-]/gu,
+                message: 'Message can only contain letters and basic punctuation (no numbers or symbols)'
+            }
+        };
+
+        // Removes disallowed characters as they are typed or pasted, keeping the
+        // cursor in place. Returns true if anything was removed.
+        function removeDisallowedText(field) {
+            const rule = TEXT_RULES[field.id];
+            const cleaned = field.value.replace(rule.disallowed, '');
+            if (cleaned === field.value) return false;
+
+            const cursor = field.value.slice(0, field.selectionStart).replace(rule.disallowed, '').length;
+            field.value = cleaned;
+            field.setSelectionRange(cursor, cursor);
+            return true;
         }
 
         function validateForm(formData) {
             const errors = {};
 
-            if (!formData.name || formData.name.length < 2) {
-                errors.name = 'Please enter a valid name (at least 2 characters)';
+            if (formData.name.search(TEXT_RULES.from_name.disallowed) !== -1) {
+                errors.name = TEXT_RULES.from_name.message;
+            } else if ((formData.name.match(/\p{L}/gu) || []).length < 2) {
+                errors.name = 'Please enter a valid name (at least 2 letters)';
             }
 
             if (!formData.email) {
@@ -398,26 +514,45 @@
                 errors.email = 'Please enter a valid email address';
             }
 
-            if (formData.phone && !validatePhone(formData.phone)) {
-                errors.phone = 'Please enter a valid phone number';
+            const phoneError = getPhoneError(formData.phone, formData.dialCode);
+            if (phoneError) {
+                errors.phone = phoneError;
             }
 
-            if (!formData.message || formData.message.length < 10) {
+            if (formData.message.search(TEXT_RULES.message.disallowed) !== -1) {
+                errors.message = TEXT_RULES.message.message;
+            } else if (!/\p{L}/u.test(formData.message) || formData.message.length < 10) {
                 errors.message = 'Message must be at least 10 characters long';
             }
 
             return errors;
         }
 
+        function clearFieldError(field) {
+            field.classList.remove('form-field-error');
+            field.removeAttribute('aria-invalid');
+            field.removeAttribute('aria-describedby');
+            const errorMsg = field.closest('.contact-field').querySelector('.field-error-msg');
+            if (errorMsg) {
+                errorMsg.remove();
+            }
+        }
+
         function clearValidationErrors() {
-            document.querySelectorAll('.form-field-error').forEach(function(el) {
-                el.classList.remove('form-field-error');
-                el.style.borderColor = '';
-                const errorMsg = el.parentElement.querySelector('.field-error-msg');
-                if (errorMsg) {
-                    errorMsg.remove();
-                }
-            });
+            document.querySelectorAll('.form-field-error').forEach(clearFieldError);
+        }
+
+        function showFieldError(field, message) {
+            clearFieldError(field);
+            field.classList.add('form-field-error');
+            field.setAttribute('aria-invalid', 'true');
+            field.setAttribute('aria-describedby', field.id + '_error');
+
+            const errorMsg = document.createElement('div');
+            errorMsg.className = 'field-error-msg';
+            errorMsg.id = field.id + '_error';
+            errorMsg.textContent = message;
+            field.closest('.contact-field').appendChild(errorMsg);
         }
 
         function showValidationErrors(errors) {
@@ -434,17 +569,11 @@
             Object.keys(errors).forEach(function(fieldName) {
                 const elementId = fieldMap[fieldName] || fieldName;
                 const field = document.getElementById(elementId);
-                if (!field) return;
-
-                field.classList.add('form-field-error');
-                field.style.borderColor = '#EF4444';
-
-                const errorMsg = document.createElement('div');
-                errorMsg.className = 'field-error-msg';
-                errorMsg.style.cssText = 'color: #DC2626; font-size: 0.875rem; margin-top: 4px; display: block;';
-                errorMsg.textContent = errors[fieldName];
-                field.parentElement.appendChild(errorMsg);
+                if (field) showFieldError(field, errors[fieldName]);
             });
+
+            const firstInvalid = document.querySelector('#contact-form .form-field-error');
+            if (firstInvalid) firstInvalid.focus();
         }
 
         function showFormMessage(formMessages, type, html) {
@@ -462,13 +591,37 @@
             const form = document.getElementById('contact-form');
             if (!form) return;
 
+            const phoneInput = document.getElementById('phone_number');
+            const countrySelect = document.getElementById('country_code');
+
+            populateCountryCodes();
+            countrySelect.addEventListener('change', function() {
+                updateCountryCodeDisplay();
+                clearFieldError(phoneInput);
+            });
+            phoneInput.addEventListener('change', splitInternationalNumber);
+            form.addEventListener('input', function(event) {
+                const rule = TEXT_RULES[event.target.id];
+                if (rule && !event.isComposing && removeDisallowedText(event.target)) {
+                    showFieldError(event.target, rule.message);
+                } else if (event.target.classList.contains('form-field-error')) {
+                    clearFieldError(event.target);
+                }
+            });
+            // The reset event fires before the fields are restored.
+            form.addEventListener('reset', function() {
+                setTimeout(updateCountryCodeDisplay, 0);
+            });
+
             form.addEventListener('submit', function(event) {
                 event.preventDefault();
+                splitInternationalNumber();
 
                 const formData = {
                     name: document.getElementById('from_name').value.trim(),
                     email: document.getElementById('reply_to').value.trim(),
-                    phone: document.getElementById('phone_number').value.trim(),
+                    phone: phoneInput.value.trim(),
+                    dialCode: getDialCode(countrySelect.value),
                     service: document.getElementById('service_interest').value,
                     message: document.getElementById('message').value.trim()
                 };
@@ -501,7 +654,7 @@
                 const templateParams = {
                     name: formData.name,
                     email: formData.email,
-                    phone: formData.phone || 'Not provided',
+                    phone: formData.phone ? '+' + formData.dialCode + ' ' + formData.phone : 'Not provided',
                     service: formData.service || 'Not specified',
                     message: formData.message,
                     time: formattedTime

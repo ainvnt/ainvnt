@@ -678,7 +678,7 @@
                     </div>
                 </div>
 
-                <form id="index-contact-form" class="home-contact__form">
+                <form id="index-contact-form" class="home-contact__form" novalidate>
                     <div id="index-form-messages" class="home-form-messages"></div>
                     
                     <div class="home-form-group">
@@ -688,7 +688,7 @@
 
                     <div class="home-form-group">
                         <label for="index_reply_to">Email Address</label>
-                        <input type="email" name="reply_to" id="index_reply_to" required>
+                        <input type="email" name="reply_to" id="index_reply_to" placeholder="john@example.com" autocomplete="email" required>
                     </div>
 
                     <div class="home-form-group">
@@ -724,13 +724,117 @@
     
     <!-- Index Contact Form Handler -->
     <script>
+        // Characters that are not allowed in each text field (same rules as
+        // contact.html). Letters from any language are accepted.
+        const TEXT_RULES = {
+            index_from_name: {
+                disallowed: /[^\p{L}\p{M}\s.'’-]/gu,
+                message: 'Name can only contain letters',
+                getLengthError: function(value) {
+                    return (value.match(/\p{L}/gu) || []).length < 2
+                        ? 'Please enter a valid name (at least 2 letters)' : '';
+                }
+            },
+            index_message: {
+                disallowed: /[^\p{L}\p{M}\s.,!?'"‘’“”():;&-]/gu,
+                message: 'Message can only contain letters and basic punctuation (no numbers or symbols)',
+                getLengthError: function(value) {
+                    return !/\p{L}/u.test(value) || value.trim().length < 10
+                        ? 'Message must be at least 10 characters long' : '';
+                }
+            }
+        };
+
+        // Returns an error message, or an empty string when the email is valid.
+        function getEmailError(email) {
+            if (!email) return 'Email is required';
+            const emailRegex = /^[^\s@]+@[\p{L}\p{N}-]+(\.[\p{L}\p{N}-]+)*\.[\p{L}\p{N}-]{2,}$/u;
+            return emailRegex.test(email) ? '' : 'Please enter a valid email address (e.g. john@example.com)';
+        }
+
+        function clearFieldError(field) {
+            field.classList.remove('form-field-error');
+            field.removeAttribute('aria-invalid');
+            field.removeAttribute('aria-describedby');
+            const errorMsg = document.getElementById(field.id + '_error');
+            if (errorMsg) errorMsg.remove();
+        }
+
+        function showFieldError(field, message) {
+            clearFieldError(field);
+            field.classList.add('form-field-error');
+            field.setAttribute('aria-invalid', 'true');
+            field.setAttribute('aria-describedby', field.id + '_error');
+
+            const errorMsg = document.createElement('div');
+            errorMsg.className = 'field-error-msg';
+            errorMsg.id = field.id + '_error';
+            errorMsg.textContent = message;
+            field.parentElement.appendChild(errorMsg);
+        }
+
+        // Removes disallowed characters as they are typed or pasted, keeping the
+        // cursor in place.
+        function filterTextInput(event) {
+            const field = event.target;
+            const rule = TEXT_RULES[field.id];
+            if (event.isComposing) return;
+            if (!rule) {
+                clearFieldError(field);
+                return;
+            }
+
+            const cleaned = field.value.replace(rule.disallowed, '');
+            if (cleaned === field.value) {
+                clearFieldError(field);
+                return;
+            }
+            const cursor = field.value.slice(0, field.selectionStart).replace(rule.disallowed, '').length;
+            field.value = cleaned;
+            field.setSelectionRange(cursor, cursor);
+            showFieldError(field, rule.message);
+        }
+
+        // Shows any errors, focuses the first one, and returns true if all is valid.
+        function validateForm() {
+            let firstInvalid = null;
+            ['index_from_name', 'index_reply_to', 'index_message'].forEach(function(id) {
+                const field = document.getElementById(id);
+                const rule = TEXT_RULES[id];
+                let error;
+                if (!rule) {
+                    error = getEmailError(field.value.trim());
+                } else if (field.value.search(rule.disallowed) !== -1) {
+                    error = rule.message;
+                } else {
+                    error = rule.getLengthError(field.value);
+                }
+                if (error) {
+                    showFieldError(field, error);
+                    firstInvalid = firstInvalid || field;
+                } else {
+                    clearFieldError(field);
+                }
+            });
+            if (firstInvalid) firstInvalid.focus();
+            return !firstInvalid;
+        }
+
         // Wait for DOM to be ready before attaching event listener
         document.addEventListener('DOMContentLoaded', function() {
             const form = document.getElementById('index-contact-form');
             
             if (form) {
+                form.addEventListener('input', filterTextInput);
+                // Check the email as soon as the visitor leaves the field.
+                const emailField = document.getElementById('index_reply_to');
+                emailField.addEventListener('change', function() {
+                    const error = emailField.value ? getEmailError(emailField.value.trim()) : '';
+                    if (error) showFieldError(emailField, error);
+                });
                 form.addEventListener('submit', function(event) {
                     event.preventDefault();
+                    if (!validateForm()) return;
                     
                     // Get form elements
                     const submitBtn = document.getElementById('index-submit-btn');
