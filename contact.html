@@ -268,7 +268,7 @@
                             <input type="email" name="email" id="reply_to" placeholder="john@example.com" autocomplete="email" required>
                         </div>
                         <div class="contact-field">
-                            <label for="phone_number">Phone number (optional)</label>
+                            <label for="phone_number">Phone number *</label>
                             <div class="contact-phone">
                                 <div class="contact-phone__code">
                                     <span id="country_code_display" aria-hidden="true">IN +91</span>
@@ -277,13 +277,13 @@
                                         <option value="IN" selected>India (+91)</option>
                                     </select>
                                 </div>
-                                <input type="tel" name="phone" id="phone_number" placeholder="Phone number" autocomplete="tel-national" inputmode="tel">
+                                <input type="tel" name="phone" id="phone_number" placeholder="Phone number" autocomplete="tel-national" inputmode="tel" required>
                             </div>
                         </div>
                         <div class="contact-field">
-                            <label for="service_interest">Use case interest (optional)</label>
-                            <select name="service" id="service_interest">
-                                <option value="">Select a use case (optional)</option>
+                            <label for="service_interest">Use case interest *</label>
+                            <select name="service" id="service_interest" required>
+                                <option value="">Select a use case</option>
                                 <option value="Workflow Copilots">Workflow Copilots</option>
                                 <option value="Document Automation">Document Automation</option>
                                 <option value="Approval Workflows">Approval Workflows</option>
@@ -365,15 +365,18 @@
     <!-- Footer Container -->
     <div id="footer-container"></div>
 
+    <!-- Bot protection for the form -->
+    <script src="assets/js/form-guard.js"></script>
+
     <!-- EmailJS SDK -->
     <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
     <script type="text/javascript">
         // Initialize EmailJS with your Public Key
         (function(){
             try {
-                emailjs.init({
+                emailjs.init(Object.assign({
                     publicKey: 'iqrr5-zo1Ntx6wlS_'
-                });
+                }, window.EMAILJS_GUARD_OPTIONS));
                 console.log('EmailJS initialized successfully');
             } catch (error) {
                 console.error('EmailJS initialization error:', error);
@@ -459,7 +462,7 @@
 
         // Returns an error message, or an empty string when the number is valid.
         function getPhoneError(phone, dial) {
-            if (!phone) return '';
+            if (!phone) return 'Phone number is required';
             if (!/^[\d\s().-]+$/.test(phone)) {
                 return 'Please enter a valid phone number for the selected country code';
             }
@@ -517,6 +520,10 @@
             const phoneError = getPhoneError(formData.phone, formData.dialCode);
             if (phoneError) {
                 errors.phone = phoneError;
+            }
+
+            if (!formData.service) {
+                errors.service = 'Please select a use case';
             }
 
             if (formData.message.search(TEXT_RULES.message.disallowed) !== -1) {
@@ -654,8 +661,8 @@
                 const templateParams = {
                     name: formData.name,
                     email: formData.email,
-                    phone: formData.phone ? '+' + formData.dialCode + ' ' + formData.phone : 'Not provided',
-                    service: formData.service || 'Not specified',
+                    phone: '+' + formData.dialCode + ' ' + formData.phone,
+                    service: formData.service,
                     message: formData.message,
                     time: formattedTime
                 };
@@ -678,7 +685,7 @@
                             window.trackAnalyticsEvent('generate_lead', {
                                 form_id: 'contact-form',
                                 lead_source: 'contact_page',
-                                service_interest: formData.service || 'Not specified'
+                                service_interest: formData.service
                             });
                         }
                         form.reset();

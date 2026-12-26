@@ -863,15 +863,18 @@
     <script src="assets/js/footer-loader.js"></script>
     <script src="assets/js/pwa-init.js"></script>
 
+    <!-- Bot protection for the form -->
+    <script src="assets/js/form-guard.js"></script>
+
     <!-- EmailJS SDK -->
     <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
     <script type="text/javascript">
         // Initialize EmailJS with your Public Key
         (function(){
             try {
-                emailjs.init({
+                emailjs.init(Object.assign({
                     publicKey: 'iqrr5-zo1Ntx6wlS_'
-                });
+                }, window.EMAILJS_GUARD_OPTIONS));
             } catch (error) {
                 // EmailJS initialization error
             }

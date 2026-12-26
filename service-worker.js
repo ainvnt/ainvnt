@@ -33,6 +33,7 @@ const urlsToCache = [
   '/assets/css/style.css',
   '/assets/js/main.js',
   '/assets/js/footer-loader.js',
+  '/assets/js/form-guard.js',
   '/assets/js/security.js',
   '/assets/js/pwa-init.js',
   '/assets/img/ainvnt_logo.jpg',

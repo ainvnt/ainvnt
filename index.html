@@ -710,15 +710,18 @@
     <!-- Footer Container -->
     <div id="footer-container"></div>
 
+    <!-- Bot protection for the form -->
+    <script src="assets/js/form-guard.js"></script>
+
     <!-- EmailJS SDK -->
     <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
     <script type="text/javascript">
         // Initialize EmailJS with your Public Key
         // Replace 'YOUR_PUBLIC_KEY' with your actual EmailJS public key
         (function(){
-            emailjs.init({
-                publicKey: 'iqrr5-zo1Ntx6wlS_', // Replace this with your actual public key from EmailJS
-            });
+            emailjs.init(Object.assign({
+                publicKey: 'iqrr5-zo1Ntx6wlS_'
+            }, window.EMAILJS_GUARD_OPTIONS));
         })();
     </script>
     
